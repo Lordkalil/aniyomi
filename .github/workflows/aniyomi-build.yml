@@ -1,0 +1,61 @@
+# Build APK original — Aniyomi (código original, sem modificações)
+#
+# Como usar:
+#   1. Envie este arquivo para .github/workflows/build-apk-original.yml
+#      no fork Lordkalil/aniyomi (branch main).
+#   2. No GitHub: Actions > "Build APK original" > Run workflow > Run workflow.
+#   3. Baixe o artefato "Aniyomi-original-arm64-debug-apk".
+#
+# Fonte do comando: o workflow oficial .github/workflows/build_push.yml
+# usa JDK 17 Temurin e "./gradlew assembleRelease -Penable-updater",
+# gerando app/build/outputs/apk/release/app-arm64-v8a-release-unsigned.apk.
+# O equivalente em debug é ./gradlew assembleDebug, que gera
+# app/build/outputs/apk/debug/app-arm64-v8a-debug.apk (o projeto usa
+# splits por ABI, igual no release). Debug não precisa de assinatura
+# nem da flag -Penable-updater.
+#
+# ATENÇÃO: ao subir este arquivo na branch main, o workflow oficial
+# build_push.yml (push em qualquer branch) também vai rodar sozinho e
+# gerar o APK release sem assinatura como artefato — é o comportamento
+# normal do projeto, não é erro.
+name: Build APK original
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Aniyomi Debug
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew || true
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aniyomi-original-arm64-debug-apk
+          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 30
